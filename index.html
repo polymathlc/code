@@ -1,0 +1,3225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>VAULT — Polymath Code Repository</title>
+
+<!-- ═══════════════════════════════════════════════════════════════
+     FONT IMPORTS
+══════════════════════════════════════════════════════════════════ -->
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" />
+
+<style>
+/* ═══════════════════════════════════════════════════════════════
+   CSS RESET & ROOT VARIABLES
+══════════════════════════════════════════════════════════════════ */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  /* --- Grayscale Palette --- */
+  --ink-black:    #0a0a0a;
+  --ink-deep:     #111111;
+  --ink-dark:     #1a1a1a;
+  --ink-mid:      #252525;
+  --ink-soft:     #333333;
+  --ink-muted:    #4a4a4a;
+  --line-dark:    #2e2e2e;
+  --line-mid:     #3d3d3d;
+  --line-soft:    #555555;
+  --fog-dark:     #6b6b6b;
+  --fog-mid:      #888888;
+  --fog-light:    #aaaaaa;
+  --mist-dark:    #c0c0c0;
+  --mist-mid:     #d4d4d4;
+  --mist-light:   #e8e8e8;
+  --paper-dark:   #f0f0f0;
+  --paper-mid:    #f5f5f5;
+  --paper-light:  #fafafa;
+  --white:        #ffffff;
+
+  /* --- Accent (very subtle warm) --- */
+  --accent:       #d4b896;
+  --accent-dim:   #a08060;
+  --accent-glow:  rgba(212, 184, 150, 0.12);
+  --accent-line:  rgba(212, 184, 150, 0.30);
+
+  /* --- Semantic --- */
+  --bg:           var(--ink-dark);
+  --surface:      var(--ink-mid);
+  --surface-hi:   var(--ink-soft);
+  --border:       var(--line-dark);
+  --border-hi:    var(--line-mid);
+  --text-primary: var(--mist-light);
+  --text-secondary: var(--fog-mid);
+  --text-dim:     var(--fog-dark);
+
+  /* --- Typography --- */
+  --font-body:    'Century Gothic', 'CenturyGothic', 'AppleGothic', 'Trebuchet MS', sans-serif;
+  --font-mono:    'Courier Prime', 'Courier New', monospace;
+  --font-hv:      'Helvetica Neue', Helvetica, Arial, sans-serif;
+
+  /* --- Spacing & Shape --- */
+  --radius-sm:    4px;
+  --radius-md:    8px;
+  --radius-lg:    14px;
+  --radius-xl:    20px;
+  --sidebar-w:    260px;
+
+  /* --- Transitions --- */
+  --ease:         cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-fast:    cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* --- Customizable accent color (overridden by settings) --- */
+  --user-accent:  #d4b896;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   SCROLLBARS
+══════════════════════════════════════════════════════════════════ */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: var(--ink-dark); }
+::-webkit-scrollbar-thumb { background: var(--line-mid); border-radius: 10px; }
+::-webkit-scrollbar-thumb:hover { background: var(--fog-dark); }
+
+/* ═══════════════════════════════════════════════════════════════
+   BASE
+══════════════════════════════════════════════════════════════════ */
+html, body {
+  height: 100%;
+  font-family: var(--font-body);
+  background: var(--ink-black);
+  color: var(--text-primary);
+  font-size: 14px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+/* Grain overlay */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9999;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  opacity: 0.55;
+  mix-blend-mode: overlay;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   ██████████  PASSWORD SCREEN  ██████████
+══════════════════════════════════════════════════════════════════ */
+#password-screen {
+  position: fixed;
+  inset: 0;
+  background: var(--ink-black);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 0;
+  z-index: 1000;
+  transition: opacity 0.6s var(--ease), visibility 0.6s;
+}
+
+#password-screen.hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.pw-logo {
+  font-family: var(--font-body);
+  font-size: 11px;
+  letter-spacing: 0.45em;
+  text-transform: uppercase;
+  color: var(--fog-dark);
+  margin-bottom: 60px;
+  position: relative;
+}
+
+.pw-logo::after {
+  content: '';
+  display: block;
+  width: 1px;
+  height: 40px;
+  background: linear-gradient(to bottom, var(--line-soft), transparent);
+  margin: 18px auto 0;
+}
+
+.pw-title {
+  font-family: var(--font-body);
+  font-size: 42px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--mist-light);
+  margin-bottom: 6px;
+  text-align: center;
+}
+
+.pw-subtitle {
+  font-family: var(--font-hv);
+  font-size: 11px;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--fog-dark);
+  margin-bottom: 52px;
+  text-align: center;
+}
+
+.pw-box {
+  position: relative;
+  width: 320px;
+}
+
+.pw-input {
+  width: 100%;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--line-soft);
+  padding: 14px 48px 14px 0;
+  font-family: var(--font-mono);
+  font-size: 18px;
+  letter-spacing: 0.15em;
+  color: var(--mist-light);
+  text-align: center;
+  outline: none;
+  transition: border-color 0.3s var(--ease);
+}
+
+.pw-input:focus {
+  border-bottom-color: var(--accent);
+}
+
+.pw-input::placeholder {
+  font-size: 12px;
+  letter-spacing: 0.3em;
+  color: var(--line-soft);
+}
+
+.pw-enter-btn {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--fog-mid);
+  font-size: 20px;
+  padding: 8px;
+  transition: color 0.2s;
+}
+
+.pw-enter-btn:hover { color: var(--accent); }
+
+.pw-error {
+  font-family: var(--font-hv);
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #c0836a;
+  text-align: center;
+  margin-top: 18px;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.pw-error.visible { opacity: 1; }
+
+.pw-version {
+  position: fixed;
+  bottom: 28px;
+  font-family: var(--font-hv);
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  color: var(--line-soft);
+  text-transform: uppercase;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   ██████████  MAIN APP LAYOUT  ██████████
+══════════════════════════════════════════════════════════════════ */
+#app {
+  display: flex;
+  height: 100vh;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 0.6s var(--ease);
+}
+
+#app.visible { opacity: 1; }
+
+/* ─── SIDEBAR ─────────────────────────────────────────────────── */
+#sidebar {
+  width: var(--sidebar-w);
+  flex-shrink: 0;
+  background: var(--ink-deep);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+  transition: width 0.35s var(--ease);
+}
+
+#sidebar.collapsed {
+  width: 58px;
+}
+
+.sidebar-header {
+  padding: 22px 20px 18px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+
+.brand-mark {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.brand-icon {
+  width: 30px;
+  height: 30px;
+  background: var(--ink-soft);
+  border: 1px solid var(--line-mid);
+  border-radius: var(--radius-sm);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  font-size: 14px;
+  color: var(--accent);
+}
+
+.brand-name {
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: var(--mist-mid);
+  transition: opacity 0.2s;
+}
+
+#sidebar.collapsed .brand-name { opacity: 0; }
+
+.sidebar-toggle {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--fog-dark);
+  padding: 4px;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  transition: color 0.2s, background 0.2s;
+  flex-shrink: 0;
+}
+
+.sidebar-toggle:hover { color: var(--mist-mid); background: var(--ink-soft); }
+
+/* --- Sidebar Nav ---- */
+.sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 14px 10px;
+  flex-shrink: 0;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  color: var(--fog-mid);
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  transition: color 0.2s, background 0.2s;
+  position: relative;
+  user-select: none;
+}
+
+.nav-item:hover {
+  color: var(--mist-light);
+  background: var(--ink-soft);
+}
+
+.nav-item.active {
+  color: var(--mist-light);
+  background: var(--ink-soft);
+}
+
+.nav-item.active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 3px;
+  height: 60%;
+  background: var(--accent);
+  border-radius: 2px;
+}
+
+.nav-icon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+}
+
+.nav-label {
+  transition: opacity 0.2s;
+}
+
+#sidebar.collapsed .nav-label { opacity: 0; }
+
+.nav-count {
+  margin-left: auto;
+  font-family: var(--font-hv);
+  font-size: 10px;
+  background: var(--ink-soft);
+  color: var(--fog-dark);
+  padding: 2px 7px;
+  border-radius: 20px;
+  min-width: 22px;
+  text-align: center;
+  transition: opacity 0.2s;
+}
+
+#sidebar.collapsed .nav-count { opacity: 0; }
+
+/* --- Categories List ---- */
+.sidebar-section-title {
+  font-family: var(--font-hv);
+  font-size: 9.5px;
+  letter-spacing: 0.35em;
+  text-transform: uppercase;
+  color: var(--line-soft);
+  padding: 10px 22px 6px;
+  overflow: hidden;
+  white-space: nowrap;
+  transition: opacity 0.2s;
+}
+
+#sidebar.collapsed .sidebar-section-title { opacity: 0; }
+
+.category-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 0 10px 10px;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.cat-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  color: var(--fog-dark);
+  font-family: var(--font-body);
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  transition: color 0.2s, background 0.2s;
+  user-select: none;
+}
+
+.cat-item:hover {
+  color: var(--mist-mid);
+  background: var(--ink-soft);
+}
+
+.cat-item.active {
+  color: var(--accent);
+  background: var(--accent-glow);
+}
+
+.cat-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--fog-dark);
+  transition: background 0.2s;
+}
+
+.cat-item.active .cat-dot { background: var(--accent); }
+
+.cat-label { flex: 1; overflow: hidden; text-overflow: ellipsis; transition: opacity 0.2s; }
+#sidebar.collapsed .cat-label { opacity: 0; }
+
+.cat-num {
+  font-family: var(--font-hv);
+  font-size: 9px;
+  color: var(--line-soft);
+  transition: opacity 0.2s;
+}
+
+#sidebar.collapsed .cat-num { opacity: 0; }
+
+.add-cat-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  color: var(--line-soft);
+  font-family: var(--font-body);
+  font-size: 11.5px;
+  letter-spacing: 0.02em;
+  border: 1px dashed var(--line-dark);
+  margin: 4px 10px;
+  transition: all 0.2s;
+  overflow: hidden;
+  white-space: nowrap;
+  background: none;
+  width: calc(100% - 20px);
+}
+
+.add-cat-btn:hover {
+  color: var(--mist-mid);
+  border-color: var(--line-mid);
+  background: var(--ink-mid);
+}
+
+#sidebar.collapsed .add-cat-btn { justify-content: center; }
+#sidebar.collapsed .add-cat-btn span { display: none; }
+
+.sidebar-footer {
+  border-top: 1px solid var(--border);
+  padding: 12px 10px;
+  flex-shrink: 0;
+}
+
+/* ─── MAIN AREA ───────────────────────────────────────────────── */
+#main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--ink-dark);
+}
+
+/* --- Top Bar ---- */
+#topbar {
+  height: 58px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 24px;
+  flex-shrink: 0;
+  background: var(--ink-dark);
+  position: relative;
+  z-index: 10;
+}
+
+.topbar-breadcrumb {
+  font-family: var(--font-body);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: var(--fog-dark);
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.breadcrumb-sep { color: var(--line-mid); }
+
+.breadcrumb-current {
+  color: var(--mist-mid);
+  font-weight: 700;
+}
+
+.topbar-spacer { flex: 1; }
+
+.search-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--ink-mid);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 7px 14px;
+  transition: border-color 0.2s;
+  width: 220px;
+}
+
+.search-box:focus-within {
+  border-color: var(--line-soft);
+}
+
+.search-box input {
+  background: none;
+  border: none;
+  outline: none;
+  font-family: var(--font-body);
+  font-size: 12px;
+  color: var(--mist-mid);
+  width: 100%;
+}
+
+.search-box input::placeholder { color: var(--fog-dark); }
+
+.search-icon { color: var(--fog-dark); font-size: 13px; flex-shrink: 0; }
+
+.topbar-btn {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 16px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line-mid);
+  background: var(--ink-mid);
+  color: var(--mist-mid);
+  cursor: pointer;
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  transition: all 0.2s;
+}
+
+.topbar-btn:hover {
+  background: var(--ink-soft);
+  border-color: var(--line-soft);
+  color: var(--white);
+}
+
+.topbar-btn.primary {
+  background: var(--ink-soft);
+  border-color: var(--accent-line);
+  color: var(--accent);
+}
+
+.topbar-btn.primary:hover {
+  background: var(--accent-glow);
+  border-color: var(--accent);
+}
+
+/* ─── CONTENT PANELS ─────────────────────────────────────────── */
+#content-area {
+  flex: 1;
+  overflow: hidden;
+  position: relative;
+}
+
+.panel {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  padding: 28px 28px 100px;
+  opacity: 0;
+  transform: translateY(8px);
+  pointer-events: none;
+  transition: opacity 0.3s var(--ease), transform 0.3s var(--ease);
+}
+
+.panel.active {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: all;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   ██████████  CODES PANEL  ██████████
+══════════════════════════════════════════════════════════════════ */
+.panel-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-bottom: 24px;
+  gap: 16px;
+}
+
+.panel-title {
+  font-family: var(--font-body);
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--mist-light);
+  line-height: 1.1;
+}
+
+.panel-meta {
+  font-family: var(--font-hv);
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--fog-dark);
+  margin-top: 4px;
+}
+
+/* Filter Bar */
+.filter-bar {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 22px;
+  flex-wrap: wrap;
+}
+
+.filter-chip {
+  padding: 5px 14px;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--fog-mid);
+  font-family: var(--font-body);
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+
+.filter-chip:hover {
+  border-color: var(--line-soft);
+  color: var(--mist-mid);
+}
+
+.filter-chip.active {
+  background: var(--ink-soft);
+  border-color: var(--accent-line);
+  color: var(--accent);
+}
+
+/* Code Card Grid */
+.code-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 16px;
+}
+
+.code-grid.list-view {
+  grid-template-columns: 1fr;
+}
+
+/* Code Card */
+.code-card {
+  background: var(--ink-mid);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: border-color 0.25s, transform 0.25s var(--ease), box-shadow 0.25s;
+  cursor: default;
+}
+
+.code-card:hover {
+  border-color: var(--line-soft);
+  transform: translateY(-2px);
+  box-shadow: 0 12px 40px rgba(0,0,0,0.4);
+}
+
+.card-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.card-lang-badge {
+  font-family: var(--font-hv);
+  font-size: 9px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  background: var(--ink-soft);
+  color: var(--fog-mid);
+  padding: 3px 9px;
+  border-radius: 3px;
+  border: 1px solid var(--line-dark);
+  flex-shrink: 0;
+}
+
+.card-title-text {
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--mist-mid);
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.card-actions {
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.code-card:hover .card-actions { opacity: 1; }
+
+.card-action-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line-dark);
+  background: var(--ink-soft);
+  color: var(--fog-mid);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  transition: all 0.2s;
+}
+
+.card-action-btn:hover { color: var(--mist-light); border-color: var(--line-soft); background: var(--ink-muted); }
+.card-action-btn.danger:hover { color: #c0836a; border-color: #c0836a44; }
+.card-action-btn.preview-btn:hover { color: var(--accent); border-color: var(--accent-line); }
+
+.card-preview {
+  flex: 1;
+  padding: 12px 16px;
+  overflow: hidden;
+  max-height: 120px;
+  position: relative;
+}
+
+.card-preview::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 50px;
+  background: linear-gradient(to bottom, transparent, var(--ink-mid));
+  pointer-events: none;
+}
+
+.card-preview code {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.7;
+  color: var(--fog-mid);
+  display: block;
+  white-space: pre;
+  overflow: hidden;
+}
+
+.card-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--border);
+}
+
+.card-cat-tag {
+  font-family: var(--font-hv);
+  font-size: 9px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--accent);
+  background: var(--accent-glow);
+  border: 1px solid var(--accent-line);
+  padding: 2px 8px;
+  border-radius: 3px;
+}
+
+.card-date {
+  font-family: var(--font-hv);
+  font-size: 9px;
+  color: var(--line-soft);
+  margin-left: auto;
+  letter-spacing: 0.05em;
+}
+
+.card-desc {
+  font-family: var(--font-body);
+  font-size: 11px;
+  color: var(--fog-dark);
+  padding: 0 16px 10px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Empty state */
+.empty-state {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 80px 40px;
+}
+
+.empty-icon { font-size: 48px; margin-bottom: 16px; opacity: 0.3; }
+
+.empty-title {
+  font-family: var(--font-body);
+  font-size: 18px;
+  color: var(--fog-dark);
+  margin-bottom: 8px;
+}
+
+.empty-sub {
+  font-family: var(--font-hv);
+  font-size: 11px;
+  letter-spacing: 0.15em;
+  color: var(--line-soft);
+  text-transform: uppercase;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   ██████████  LINKS PANEL  ██████████
+══════════════════════════════════════════════════════════════════ */
+.links-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+  margin-top: 30px;
+}
+
+.links-section-header:first-child { margin-top: 0; }
+
+.links-section-title {
+  font-family: var(--font-hv);
+  font-size: 10px;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--fog-dark);
+}
+
+.links-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+/* Link Button */
+.link-btn {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 18px 20px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background: var(--ink-mid);
+  color: var(--mist-mid);
+  cursor: pointer;
+  text-align: left;
+  position: relative;
+  overflow: hidden;
+  transition: all 0.25s var(--ease);
+  text-decoration: none;
+  group: true;
+}
+
+.link-btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 30% 50%, var(--accent-glow), transparent 60%);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.link-btn:hover {
+  border-color: var(--accent-line);
+  transform: translateY(-3px);
+  box-shadow: 0 14px 40px rgba(0,0,0,0.45);
+}
+
+.link-btn:hover::before { opacity: 1; }
+
+.link-btn-icon {
+  font-size: 22px;
+  margin-bottom: 2px;
+}
+
+.link-btn-title {
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--mist-light);
+  position: relative;
+}
+
+.link-btn-desc {
+  font-family: var(--font-body);
+  font-size: 11px;
+  color: var(--fog-mid);
+  position: relative;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.link-btn-url {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: var(--fog-dark);
+  position: relative;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.link-edit-overlay {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+.link-btn:hover .link-edit-overlay { opacity: 1; }
+
+.link-edit-overlay button {
+  width: 26px;
+  height: 26px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line-dark);
+  background: var(--ink-dark);
+  color: var(--fog-mid);
+  cursor: pointer;
+  font-size: 11px;
+  display: grid;
+  place-items: center;
+  transition: all 0.2s;
+}
+
+.link-edit-overlay button:hover { color: var(--accent); border-color: var(--accent-line); }
+.link-edit-overlay button.del:hover { color: #c0836a; border-color: #c0836a44; }
+
+/* ═══════════════════════════════════════════════════════════════
+   ██████████  SETTINGS PANEL  ██████████
+══════════════════════════════════════════════════════════════════ */
+.settings-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 18px;
+}
+
+.settings-card {
+  background: var(--ink-mid);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 22px;
+}
+
+.settings-card-title {
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--mist-mid);
+  margin-bottom: 18px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+  gap: 12px;
+}
+
+.settings-row:last-child { border-bottom: none; }
+
+.settings-label {
+  font-family: var(--font-body);
+  font-size: 12px;
+  color: var(--fog-mid);
+}
+
+.settings-label-sub {
+  font-family: var(--font-hv);
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  color: var(--fog-dark);
+  margin-top: 2px;
+}
+
+/* Toggle */
+.toggle {
+  position: relative;
+  width: 40px;
+  height: 22px;
+  flex-shrink: 0;
+}
+
+.toggle input { opacity: 0; width: 0; height: 0; }
+
+.toggle-slider {
+  position: absolute;
+  inset: 0;
+  background: var(--ink-soft);
+  border: 1px solid var(--line-mid);
+  border-radius: 22px;
+  cursor: pointer;
+  transition: background 0.25s;
+}
+
+.toggle-slider::before {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 14px;
+  height: 14px;
+  background: var(--fog-mid);
+  border-radius: 50%;
+  transition: left 0.25s var(--ease), background 0.25s;
+}
+
+.toggle input:checked + .toggle-slider { background: var(--accent-glow); border-color: var(--accent-line); }
+.toggle input:checked + .toggle-slider::before { left: 21px; background: var(--accent); }
+
+/* Color Swatches */
+.color-swatches {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+.swatch {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  cursor: pointer;
+  border: 2px solid transparent;
+  transition: border-color 0.2s, transform 0.2s;
+  position: relative;
+}
+
+.swatch:hover { transform: scale(1.15); }
+.swatch.active { border-color: var(--white); }
+
+/* Select */
+.settings-select {
+  background: var(--ink-soft);
+  border: 1px solid var(--line-mid);
+  border-radius: var(--radius-sm);
+  color: var(--mist-mid);
+  font-family: var(--font-body);
+  font-size: 11px;
+  padding: 5px 10px;
+  outline: none;
+  cursor: pointer;
+}
+
+/* Font Size slider */
+.settings-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100px;
+  height: 3px;
+  background: var(--line-mid);
+  border-radius: 2px;
+  outline: none;
+  cursor: pointer;
+}
+
+.settings-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--accent);
+  cursor: pointer;
+}
+
+/* Danger zone */
+.danger-btn {
+  padding: 8px 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid #c0836a44;
+  background: transparent;
+  color: #c0836a;
+  font-family: var(--font-body);
+  font-size: 11px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.danger-btn:hover { background: #c0836a22; border-color: #c0836a88; }
+
+/* Stats Bar */
+.stats-row {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 28px;
+}
+
+.stat-card {
+  flex: 1;
+  background: var(--ink-mid);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.stat-value {
+  font-family: var(--font-body);
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--mist-light);
+  line-height: 1;
+}
+
+.stat-label {
+  font-family: var(--font-hv);
+  font-size: 9.5px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--fog-dark);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   ██████████  MODALS  ██████████
+══════════════════════════════════════════════════════════════════ */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 10, 10, 0.85);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  z-index: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s var(--ease);
+}
+
+.modal-overlay.open {
+  opacity: 1;
+  pointer-events: all;
+}
+
+.modal {
+  background: var(--ink-dark);
+  border: 1px solid var(--line-mid);
+  border-radius: var(--radius-xl);
+  width: 100%;
+  max-width: 620px;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  transform: scale(0.96) translateY(10px);
+  transition: transform 0.3s var(--ease);
+  box-shadow: 0 30px 80px rgba(0,0,0,0.6);
+}
+
+.modal-overlay.open .modal {
+  transform: scale(1) translateY(0);
+}
+
+.modal-wide { max-width: 900px; }
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.modal-title {
+  font-family: var(--font-body);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--mist-light);
+}
+
+.modal-close {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--ink-mid);
+  color: var(--fog-mid);
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  font-size: 16px;
+  transition: all 0.2s;
+}
+
+.modal-close:hover { color: var(--mist-light); border-color: var(--line-soft); }
+
+.modal-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 16px 24px;
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+/* Form Fields */
+.field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.field-label {
+  font-family: var(--font-hv);
+  font-size: 9.5px;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: var(--fog-dark);
+}
+
+.field-input {
+  background: var(--ink-mid);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 10px 14px;
+  font-family: var(--font-body);
+  font-size: 13px;
+  color: var(--mist-light);
+  outline: none;
+  transition: border-color 0.2s;
+  width: 100%;
+}
+
+.field-input:focus { border-color: var(--line-soft); }
+
+.field-input.mono {
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.field-textarea {
+  background: var(--ink-mid);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--mist-mid);
+  outline: none;
+  resize: vertical;
+  min-height: 220px;
+  transition: border-color 0.2s;
+  width: 100%;
+}
+
+.field-textarea:focus { border-color: var(--line-soft); }
+
+.field-select {
+  background: var(--ink-mid);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 10px 14px;
+  font-family: var(--font-body);
+  font-size: 12px;
+  color: var(--mist-light);
+  outline: none;
+  cursor: pointer;
+  width: 100%;
+}
+
+.btn-cancel {
+  padding: 9px 20px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--fog-mid);
+  font-family: var(--font-body);
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-cancel:hover { color: var(--mist-mid); border-color: var(--line-soft); }
+
+.btn-save {
+  padding: 9px 24px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--accent-line);
+  background: var(--accent-glow);
+  color: var(--accent);
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-save:hover { background: var(--accent); color: var(--ink-dark); border-color: var(--accent); }
+
+/* ═══════════════════════════════════════════════════════════════
+   ██████████  PREVIEW MODAL  ██████████
+══════════════════════════════════════════════════════════════════ */
+.preview-tabs {
+  display: flex;
+  gap: 2px;
+  padding: 0 24px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+  background: var(--ink-deep);
+}
+
+.preview-tab {
+  padding: 10px 18px;
+  font-family: var(--font-hv);
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--fog-dark);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: color 0.2s, border-color 0.2s;
+  margin-bottom: -1px;
+}
+
+.preview-tab:hover { color: var(--mist-mid); }
+.preview-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+.preview-content {
+  flex: 1;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.preview-iframe-wrap {
+  flex: 1;
+  background: #ffffff;
+  position: relative;
+}
+
+.preview-iframe-wrap iframe {
+  width: 100%;
+  height: 100%;
+  border: none;
+}
+
+.preview-code-view {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px 24px;
+  background: var(--ink-deep);
+}
+
+.preview-code-view pre {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.75;
+  color: var(--mist-mid);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.preview-toolbar {
+  display: flex;
+  gap: 8px;
+  padding: 10px 24px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+  background: var(--ink-deep);
+}
+
+.preview-action-btn {
+  padding: 6px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--ink-mid);
+  color: var(--fog-mid);
+  font-family: var(--font-hv);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.preview-action-btn:hover { color: var(--mist-light); border-color: var(--line-soft); }
+
+/* ═══════════════════════════════════════════════════════════════
+   ██████████  TOAST NOTIFICATIONS  ██████████
+══════════════════════════════════════════════════════════════════ */
+#toast-container {
+  position: fixed;
+  bottom: 28px;
+  right: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  z-index: 9998;
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--ink-soft);
+  border: 1px solid var(--line-mid);
+  border-radius: var(--radius-md);
+  padding: 12px 18px;
+  font-family: var(--font-body);
+  font-size: 12px;
+  color: var(--mist-mid);
+  box-shadow: 0 8px 30px rgba(0,0,0,0.4);
+  animation: toast-in 0.35s var(--ease) forwards;
+  pointer-events: all;
+}
+
+.toast.removing { animation: toast-out 0.3s var(--ease) forwards; }
+
+.toast-icon { font-size: 16px; }
+.toast.success .toast-icon { color: #7ec88a; }
+.toast.error .toast-icon { color: #c0836a; }
+.toast.info .toast-icon { color: var(--accent); }
+
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.96); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes toast-out {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to   { opacity: 0; transform: translateY(8px) scale(0.96); }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   ██████════  MISC UTILITIES  ═══════════████████
+══════════════════════════════════════════════════════════════════ */
+.divider {
+  height: 1px;
+  background: var(--border);
+  margin: 4px 0;
+}
+
+.view-toggle {
+  display: flex;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.view-toggle button {
+  background: none;
+  border: none;
+  padding: 6px 10px;
+  color: var(--fog-dark);
+  cursor: pointer;
+  transition: all 0.2s;
+  font-size: 13px;
+}
+
+.view-toggle button:hover { color: var(--mist-mid); background: var(--ink-soft); }
+.view-toggle button.active { color: var(--accent); background: var(--accent-glow); }
+
+.hint-text {
+  font-family: var(--font-hv);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: var(--fog-dark);
+  text-transform: uppercase;
+}
+
+/* Question mark specific */
+.qmark {
+  font-family: var(--font-hv);
+}
+
+/* Responsive micro adjustments */
+@media (max-width: 768px) {
+  :root { --sidebar-w: 220px; }
+  .stats-row { flex-wrap: wrap; }
+  .code-grid { grid-template-columns: 1fr; }
+}
+
+/* Animated underline decoration on panel titles */
+.panel-title-wrap {
+  position: relative;
+  display: inline-block;
+}
+
+.panel-title-wrap::after {
+  content: '';
+  position: absolute;
+  bottom: -6px;
+  left: 0;
+  width: 40px;
+  height: 2px;
+  background: var(--accent);
+  border-radius: 2px;
+}
+
+/* Sort select inline */
+.sort-select {
+  background: var(--ink-mid);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 5px 10px;
+  font-family: var(--font-body);
+  font-size: 11px;
+  color: var(--fog-mid);
+  outline: none;
+  cursor: pointer;
+}
+
+/* Skeleton placeholder */
+@keyframes skeleton-pulse {
+  0%, 100% { opacity: 0.4; }
+  50%       { opacity: 0.7; }
+}
+
+/* links group header with add btn */
+.links-group-add {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Add link button */
+.add-link-inline {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-sm);
+  border: 1px dashed var(--line-mid);
+  background: none;
+  color: var(--fog-dark);
+  font-size: 16px;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: all 0.2s;
+}
+
+.add-link-inline:hover { color: var(--accent); border-color: var(--accent-line); background: var(--accent-glow); }
+
+/* ═══════════════════════════════════════════════════════════════
+   LINK CATEGORY BADGE
+══════════════════════════════════════════════════════════════════ */
+.link-cat-badge {
+  font-family: var(--font-hv);
+  font-size: 8.5px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border-radius: 3px;
+  background: var(--ink-soft);
+  color: var(--fog-dark);
+  border: 1px solid var(--line-dark);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   IMPORT/EXPORT AREA
+══════════════════════════════════════════════════════════════════ */
+.import-drop-zone {
+  border: 2px dashed var(--line-mid);
+  border-radius: var(--radius-lg);
+  padding: 40px;
+  text-align: center;
+  color: var(--fog-dark);
+  font-family: var(--font-body);
+  font-size: 13px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.import-drop-zone:hover {
+  border-color: var(--accent-line);
+  background: var(--accent-glow);
+  color: var(--mist-mid);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   INLINE SETTINGS PICKER
+══════════════════════════════════════════════════════════════════ */
+.inline-color-input {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--line-mid);
+  border-radius: var(--radius-sm);
+  background: none;
+  cursor: pointer;
+  padding: 0;
+}
+
+.inline-color-input::-webkit-color-swatch-wrapper { padding: 2px; }
+.inline-color-input::-webkit-color-swatch { border: none; border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<!-- ════════════════════════════════════════════════════════════
+     PASSWORD SCREEN
+════════════════════════════════════════════════════════════════ -->
+<div id="password-screen">
+  <div class="pw-logo">Polymath Learning Centre</div>
+  <div class="pw-title">VAULT</div>
+  <div class="pw-subtitle">Code &amp; Resource Repository</div>
+  <div class="pw-box">
+    <input
+      type="password"
+      id="pw-input"
+      class="pw-input"
+      placeholder="ENTER PASSPHRASE"
+      autocomplete="off"
+      spellcheck="false"
+    />
+    <button class="pw-enter-btn" onclick="checkPassword()">→</button>
+  </div>
+  <div class="pw-error" id="pw-error">Incorrect passphrase. Try again.</div>
+  <div class="pw-version">v2.0 &nbsp;·&nbsp; Vault</div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════
+     MAIN APP
+════════════════════════════════════════════════════════════════ -->
+<div id="app">
+
+  <!-- SIDEBAR -->
+  <aside id="sidebar">
+    <div class="sidebar-header">
+      <div class="brand-mark">
+        <div class="brand-icon">⬡</div>
+        <div class="brand-name">VAULT</div>
+      </div>
+      <button class="sidebar-toggle" onclick="toggleSidebar()" title="Toggle sidebar">
+        <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path d="M3 12h18M3 6h18M3 18h18"/>
+        </svg>
+      </button>
+    </div>
+
+    <div class="sidebar-nav">
+      <div class="nav-item active" onclick="switchPanel('codes')" id="nav-codes">
+        <span class="nav-icon">⟨/⟩</span>
+        <span class="nav-label">Code Snippets</span>
+        <span class="nav-count" id="count-codes">0</span>
+      </div>
+      <div class="nav-item" onclick="switchPanel('links')" id="nav-links">
+        <span class="nav-icon">⬡</span>
+        <span class="nav-label">Links</span>
+        <span class="nav-count" id="count-links">0</span>
+      </div>
+      <div class="nav-item" onclick="switchPanel('settings')" id="nav-settings">
+        <span class="nav-icon">⚙</span>
+        <span class="nav-label">Settings</span>
+        <span class="nav-count" style="opacity:0">0</span>
+      </div>
+    </div>
+
+    <div class="divider" style="margin: 0 12px;"></div>
+
+    <!-- Categories (only visible in codes mode) -->
+    <div id="category-section" style="display:flex;flex-direction:column;flex:1;overflow:hidden;min-height:0;">
+      <div class="sidebar-section-title">Categories</div>
+      <div class="category-list" id="cat-list">
+        <!-- populated by JS -->
+      </div>
+      <button class="add-cat-btn" onclick="openAddCategoryModal()">
+        <span>+</span><span>New Category</span>
+      </button>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="nav-item" onclick="exportData()" style="color:var(--fog-dark);">
+        <span class="nav-icon">↓</span>
+        <span class="nav-label">Export Data</span>
+      </div>
+      <div class="nav-item" onclick="document.getElementById('import-file').click()" style="color:var(--fog-dark);">
+        <span class="nav-icon">↑</span>
+        <span class="nav-label">Import Data</span>
+      </div>
+      <input type="file" id="import-file" accept=".json" style="display:none" onchange="importData(event)" />
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <div id="main">
+    <!-- TOPBAR -->
+    <div id="topbar">
+      <div class="topbar-breadcrumb">
+        <span>Vault</span>
+        <span class="breadcrumb-sep">›</span>
+        <span class="breadcrumb-current" id="breadcrumb-label">Code Snippets</span>
+      </div>
+
+      <div class="topbar-spacer"></div>
+
+      <div class="search-box" id="search-box">
+        <span class="search-icon">⊕</span>
+        <input type="text" placeholder="Search…" id="search-input" oninput="handleSearch()" />
+      </div>
+
+      <!-- View Toggle (codes only) -->
+      <div class="view-toggle" id="view-toggle-btns">
+        <button onclick="setView('grid')" id="view-grid" class="active" title="Grid view">⊞</button>
+        <button onclick="setView('list')" id="view-list" title="List view">☰</button>
+      </div>
+
+      <select class="sort-select" id="sort-select" onchange="renderCodes()">
+        <option value="newest">Newest</option>
+        <option value="oldest">Oldest</option>
+        <option value="alpha">A → Z</option>
+        <option value="alpha-rev">Z → A</option>
+      </select>
+
+      <button class="topbar-btn primary" id="add-main-btn" onclick="openAddCodeModal()">
+        + New Snippet
+      </button>
+    </div>
+
+    <!-- CONTENT -->
+    <div id="content-area">
+
+      <!-- ── CODES PANEL ───────────────────────── -->
+      <div class="panel active" id="panel-codes">
+        <!-- Stats -->
+        <div class="stats-row" id="stats-row">
+          <div class="stat-card">
+            <div class="stat-value" id="stat-total">0</div>
+            <div class="stat-label">Total Snippets</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="stat-cats">0</div>
+            <div class="stat-label">Categories</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="stat-langs">0</div>
+            <div class="stat-label">Languages</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="stat-links">0</div>
+            <div class="stat-label">Links Stored</div>
+          </div>
+        </div>
+
+        <!-- Filter chips -->
+        <div class="filter-bar" id="filter-bar">
+          <button class="filter-chip active" onclick="setFilter('all')" data-filter="all">All</button>
+          <!-- populated dynamically -->
+        </div>
+
+        <!-- Card grid -->
+        <div class="code-grid" id="code-grid">
+          <div class="empty-state">
+            <div class="empty-icon">⟨/⟩</div>
+            <div class="empty-title">No snippets yet</div>
+            <div class="empty-sub">Click "+ New Snippet" to add your first code</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── LINKS PANEL ───────────────────────── -->
+      <div class="panel" id="panel-links">
+        <div class="panel-header">
+          <div>
+            <div class="panel-title-wrap">
+              <div class="panel-title">Hosted Links</div>
+            </div>
+            <div class="panel-meta">Your published apps &amp; resources</div>
+          </div>
+          <button class="topbar-btn primary" onclick="openAddLinkModal()">+ Add Link</button>
+        </div>
+        <!-- Link groups rendered here -->
+        <div id="links-container"></div>
+      </div>
+
+      <!-- ── SETTINGS PANEL ────────────────────── -->
+      <div class="panel" id="panel-settings">
+        <div class="panel-header">
+          <div>
+            <div class="panel-title-wrap">
+              <div class="panel-title">Settings</div>
+            </div>
+            <div class="panel-meta">Customise your Vault experience</div>
+          </div>
+        </div>
+
+        <div class="settings-grid">
+
+          <!-- Appearance -->
+          <div class="settings-card">
+            <div class="settings-card-title">🎨 Appearance</div>
+
+            <div class="settings-row">
+              <div>
+                <div class="settings-label">Accent Colour</div>
+                <div class="settings-label-sub">Highlights &amp; active states</div>
+              </div>
+              <input type="color" class="inline-color-input" id="accent-picker" value="#d4b896" onchange="applyAccent(this.value)" />
+            </div>
+
+            <div class="settings-row">
+              <div>
+                <div class="settings-label">Quick Accent Presets</div>
+              </div>
+            </div>
+            <div class="color-swatches">
+              <div class="swatch active" style="background:#d4b896" onclick="applyAccent('#d4b896')" title="Warm Gold"></div>
+              <div class="swatch" style="background:#8ab4d4" onclick="applyAccent('#8ab4d4')" title="Steel Blue"></div>
+              <div class="swatch" style="background:#a8d4a8" onclick="applyAccent('#a8d4a8')" title="Sage"></div>
+              <div class="swatch" style="background:#d4a8a8" onclick="applyAccent('#d4a8a8')" title="Dusty Rose"></div>
+              <div class="swatch" style="background:#c0c0c0" onclick="applyAccent('#c0c0c0')" title="Silver"></div>
+              <div class="swatch" style="background:#d4c8a8" onclick="applyAccent('#d4c8a8')" title="Cream"></div>
+              <div class="swatch" style="background:#b4a8d4" onclick="applyAccent('#b4a8d4')" title="Lavender"></div>
+              <div class="swatch" style="background:#d4b8a8" onclick="applyAccent('#d4b8a8')" title="Peach"></div>
+            </div>
+
+            <div class="settings-row" style="margin-top:14px;">
+              <div>
+                <div class="settings-label">Grain Overlay</div>
+                <div class="settings-label-sub">Subtle film grain texture</div>
+              </div>
+              <label class="toggle">
+                <input type="checkbox" id="toggle-grain" checked onchange="toggleGrain(this.checked)" />
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+
+            <div class="settings-row">
+              <div>
+                <div class="settings-label">Compact Mode</div>
+                <div class="settings-label-sub">Reduce card padding</div>
+              </div>
+              <label class="toggle">
+                <input type="checkbox" id="toggle-compact" onchange="toggleCompact(this.checked)" />
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Display -->
+          <div class="settings-card">
+            <div class="settings-card-title">🖥 Display</div>
+
+            <div class="settings-row">
+              <div>
+                <div class="settings-label">Default View</div>
+                <div class="settings-label-sub">Grid or List layout</div>
+              </div>
+              <select class="settings-select" id="setting-default-view" onchange="saveSettings()">
+                <option value="grid">Grid</option>
+                <option value="list">List</option>
+              </select>
+            </div>
+
+            <div class="settings-row">
+              <div>
+                <div class="settings-label">Cards Per Row</div>
+                <div class="settings-label-sub">Min card width</div>
+              </div>
+              <select class="settings-select" id="setting-card-width" onchange="applyCardWidth(this.value)">
+                <option value="260">Compact (260px)</option>
+                <option value="320" selected>Default (320px)</option>
+                <option value="420">Wide (420px)</option>
+              </select>
+            </div>
+
+            <div class="settings-row">
+              <div>
+                <div class="settings-label">Show Stats Bar</div>
+                <div class="settings-label-sub">Summary at top of codes panel</div>
+              </div>
+              <label class="toggle">
+                <input type="checkbox" id="toggle-stats" checked onchange="toggleStats(this.checked)" />
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+
+            <div class="settings-row">
+              <div>
+                <div class="settings-label">Show Filter Bar</div>
+                <div class="settings-label-sub">Language filter chips</div>
+              </div>
+              <label class="toggle">
+                <input type="checkbox" id="toggle-filters" checked onchange="toggleFilters(this.checked)" />
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Vault Name -->
+          <div class="settings-card">
+            <div class="settings-card-title">✏️ Vault Identity</div>
+
+            <div class="settings-row" style="flex-direction:column;align-items:flex-start;gap:8px;">
+              <div class="settings-label">Vault Name</div>
+              <input type="text" class="field-input" id="setting-vault-name" placeholder="VAULT" style="width:100%" oninput="applyVaultName(this.value)" />
+            </div>
+
+            <div class="settings-row" style="flex-direction:column;align-items:flex-start;gap:8px;margin-top:8px;">
+              <div class="settings-label">Vault Subtitle</div>
+              <input type="text" class="field-input" id="setting-vault-subtitle" placeholder="Code & Resource Repository" style="width:100%" oninput="applyVaultSubtitle(this.value)" />
+            </div>
+          </div>
+
+          <!-- Danger Zone -->
+          <div class="settings-card">
+            <div class="settings-card-title">⚠️ Data</div>
+
+            <div class="settings-row">
+              <div>
+                <div class="settings-label">Export All Data</div>
+                <div class="settings-label-sub">Download JSON backup</div>
+              </div>
+              <button class="topbar-btn" onclick="exportData()" style="font-size:11px;padding:7px 14px;">Export</button>
+            </div>
+
+            <div class="settings-row">
+              <div>
+                <div class="settings-label">Import Data</div>
+                <div class="settings-label-sub">Restore from JSON</div>
+              </div>
+              <button class="topbar-btn" onclick="document.getElementById('import-file').click()" style="font-size:11px;padding:7px 14px;">Import</button>
+            </div>
+
+            <div class="settings-row">
+              <div>
+                <div class="settings-label">Clear All Snippets</div>
+                <div class="settings-label-sub">Irreversible action</div>
+              </div>
+              <button class="danger-btn" onclick="clearAllSnippets()">Clear</button>
+            </div>
+
+            <div class="settings-row">
+              <div>
+                <div class="settings-label">Clear All Links</div>
+                <div class="settings-label-sub">Irreversible action</div>
+              </div>
+              <button class="danger-btn" onclick="clearAllLinks()">Clear</button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════
+     MODAL: Add / Edit Code Snippet
+════════════════════════════════════════════════════════════════ -->
+<div class="modal-overlay" id="modal-code">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-code-title">New Code Snippet</div>
+      <button class="modal-close" onclick="closeModal('modal-code')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="field-row">
+        <div class="field-group">
+          <label class="field-label">Title *</label>
+          <input type="text" class="field-input" id="code-title" placeholder="e.g. Navbar Component" />
+        </div>
+        <div class="field-group">
+          <label class="field-label">Language / Type</label>
+          <input type="text" class="field-input" id="code-lang" placeholder="e.g. HTML, JS, Python" list="lang-datalist" />
+          <datalist id="lang-datalist">
+            <option value="HTML">
+            <option value="CSS">
+            <option value="JavaScript">
+            <option value="Python">
+            <option value="PHP">
+            <option value="SQL">
+            <option value="Bash">
+            <option value="JSON">
+            <option value="Markdown">
+            <option value="React">
+            <option value="TypeScript">
+            <option value="SCSS">
+            <option value="Vue">
+            <option value="Svelte">
+            <option value="Ruby">
+            <option value="Swift">
+            <option value="Dart">
+            <option value="Go">
+            <option value="Rust">
+          </datalist>
+        </div>
+      </div>
+
+      <div class="field-row">
+        <div class="field-group">
+          <label class="field-label">Category</label>
+          <select class="field-select" id="code-category">
+            <option value="">— Uncategorised —</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label class="field-label">Tags <span class="hint-text" style="font-size:9px;">(comma separated)</span></label>
+          <input type="text" class="field-input" id="code-tags" placeholder="e.g. navbar, responsive, dark" />
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label">Description</label>
+        <input type="text" class="field-input" id="code-desc" placeholder="Brief description of what this does…" />
+      </div>
+
+      <div class="field-group">
+        <label class="field-label">Code *</label>
+        <textarea class="field-textarea" id="code-body" placeholder="Paste your code here…" style="min-height:280px;"></textarea>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label">Preview Type</label>
+        <select class="field-select" id="code-preview-type">
+          <option value="html">HTML (run in browser)</option>
+          <option value="raw">Raw text only</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal('modal-code')">Cancel</button>
+      <button class="btn-save" onclick="saveCode()">Save Snippet</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════
+     MODAL: Preview Code
+════════════════════════════════════════════════════════════════ -->
+<div class="modal-overlay" id="modal-preview">
+  <div class="modal modal-wide" style="max-height:92vh;height:92vh;">
+    <div class="modal-header">
+      <div class="modal-title" id="preview-title">Preview</div>
+      <button class="modal-close" onclick="closeModal('modal-preview')">✕</button>
+    </div>
+
+    <!-- Tabs -->
+    <div class="preview-tabs">
+      <div class="preview-tab active" onclick="switchPreviewTab('preview')">Preview</div>
+      <div class="preview-tab" onclick="switchPreviewTab('source')">Source</div>
+    </div>
+
+    <!-- Toolbar -->
+    <div class="preview-toolbar">
+      <button class="preview-action-btn" onclick="copyPreviewCode()">⧉ Copy Code</button>
+      <button class="preview-action-btn" onclick="refreshPreview()">↺ Refresh</button>
+      <button class="preview-action-btn" onclick="openInNewTab()">↗ Open in New Tab</button>
+    </div>
+
+    <!-- Content -->
+    <div class="preview-content">
+      <div id="preview-iframe-wrap" class="preview-iframe-wrap">
+        <iframe id="preview-iframe" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals" title="Code Preview"></iframe>
+      </div>
+      <div id="preview-source-view" class="preview-code-view" style="display:none;">
+        <pre id="preview-source-code"></pre>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════
+     MODAL: Add Category
+════════════════════════════════════════════════════════════════ -->
+<div class="modal-overlay" id="modal-category">
+  <div class="modal" style="max-width:400px;">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-cat-title">New Category</div>
+      <button class="modal-close" onclick="closeModal('modal-category')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="field-group">
+        <label class="field-label">Category Name *</label>
+        <input type="text" class="field-input" id="cat-name" placeholder="e.g. Components, Utils, Experiments" />
+      </div>
+      <div class="field-group">
+        <label class="field-label">Icon (emoji)</label>
+        <input type="text" class="field-input" id="cat-icon" placeholder="e.g. 🎨" maxlength="4" />
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal('modal-category')">Cancel</button>
+      <button class="btn-save" onclick="saveCategory()">Create</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════
+     MODAL: Add / Edit Link
+════════════════════════════════════════════════════════════════ -->
+<div class="modal-overlay" id="modal-link">
+  <div class="modal" style="max-width:500px;">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-link-title">Add Link</div>
+      <button class="modal-close" onclick="closeModal('modal-link')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="field-group">
+        <label class="field-label">Title *</label>
+        <input type="text" class="field-input" id="link-title" placeholder="e.g. Science Quiz App" />
+      </div>
+      <div class="field-group">
+        <label class="field-label">URL *</label>
+        <input type="url" class="field-input mono" id="link-url" placeholder="https://…" />
+      </div>
+      <div class="field-row">
+        <div class="field-group">
+          <label class="field-label">Icon (emoji)</label>
+          <input type="text" class="field-input" id="link-icon" placeholder="🔗" maxlength="4" />
+        </div>
+        <div class="field-group">
+          <label class="field-label">Group / Category</label>
+          <input type="text" class="field-input" id="link-group" placeholder="e.g. Math Apps, Science" list="link-group-datalist" />
+          <datalist id="link-group-datalist">
+            <!-- populated dynamically -->
+          </datalist>
+        </div>
+      </div>
+      <div class="field-group">
+        <label class="field-label">Description</label>
+        <input type="text" class="field-input" id="link-desc" placeholder="Short description…" />
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal('modal-link')">Cancel</button>
+      <button class="btn-save" onclick="saveLink()">Save Link</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════
+     TOAST CONTAINER
+════════════════════════════════════════════════════════════════ -->
+<div id="toast-container"></div>
+
+<!-- ════════════════════════════════════════════════════════════
+     JAVASCRIPT
+════════════════════════════════════════════════════════════════ -->
+<script>
+'use strict';
+
+/* ══════════════════════════════════════════════════════════════
+   STATE
+══════════════════════════════════════════════════════════════════ */
+const DB_KEY = 'vault_data_v2';
+
+let state = {
+  codes: [],
+  categories: [],
+  links: [],
+  settings: {
+    accent: '#d4b896',
+    grain: true,
+    compact: false,
+    defaultView: 'grid',
+    cardWidth: '320',
+    showStats: true,
+    showFilters: true,
+    vaultName: 'VAULT',
+    vaultSubtitle: 'Code & Resource Repository',
+  }
+};
+
+let currentPanel = 'codes';
+let currentView = 'grid';
+let currentFilter = 'all';
+let currentCatFilter = null;
+let searchQuery = '';
+let editingCodeId = null;
+let editingLinkId = null;
+let editingCatId = null;
+let previewCodeData = null;
+
+/* ══════════════════════════════════════════════════════════════
+   PERSISTENCE
+══════════════════════════════════════════════════════════════════ */
+function saveState() {
+  try {
+    localStorage.setItem(DB_KEY, JSON.stringify(state));
+  } catch(e) {
+    showToast('Storage quota exceeded — data may not be saved.', 'error');
+  }
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(DB_KEY);
+    if (raw) {
+      const loaded = JSON.parse(raw);
+      // Deep merge to handle new fields gracefully
+      state.codes = loaded.codes || [];
+      state.categories = loaded.categories || [];
+      state.links = loaded.links || [];
+      if (loaded.settings) {
+        state.settings = { ...state.settings, ...loaded.settings };
+      }
+    }
+  } catch(e) {
+    console.warn('Failed to load state:', e);
+  }
+}
+
+/* ══════════════════════════════════════════════════════════════
+   PASSWORD
+══════════════════════════════════════════════════════════════════ */
+function checkPassword() {
+  const val = document.getElementById('pw-input').value;
+  const errEl = document.getElementById('pw-error');
+  if (val === 'plc123') {
+    document.getElementById('password-screen').classList.add('hidden');
+    setTimeout(() => {
+      document.getElementById('app').classList.add('visible');
+      initApp();
+    }, 100);
+  } else {
+    errEl.classList.add('visible');
+    document.getElementById('pw-input').value = '';
+    setTimeout(() => errEl.classList.remove('visible'), 2500);
+  }
+}
+
+document.getElementById('pw-input').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') checkPassword();
+});
+
+/* ══════════════════════════════════════════════════════════════
+   INIT
+══════════════════════════════════════════════════════════════════ */
+function initApp() {
+  loadState();
+  applyAllSettings();
+  renderSidebar();
+  renderCodes();
+  renderLinks();
+  renderStats();
+  populateSettingsUI();
+}
+
+function applyAllSettings() {
+  const s = state.settings;
+  applyAccent(s.accent, false);
+  document.getElementById('accent-picker').value = s.accent;
+  if (!s.grain) document.body.style.setProperty('--grain-opacity', '0');
+  if (s.compact) document.getElementById('code-grid').style.setProperty('--card-pad', '10px');
+  currentView = s.defaultView;
+  applyCardWidth(s.cardWidth, false);
+  document.getElementById('stats-row').style.display = s.showStats ? '' : 'none';
+  document.getElementById('filter-bar').style.display = s.showFilters ? '' : 'none';
+}
+
+/* ══════════════════════════════════════════════════════════════
+   NAVIGATION
+══════════════════════════════════════════════════════════════════ */
+function switchPanel(panel) {
+  currentPanel = panel;
+
+  // Update nav items
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+  document.getElementById(`nav-${panel}`).classList.add('active');
+
+  // Update panels
+  document.querySelectorAll('.panel').forEach(el => el.classList.remove('active'));
+  document.getElementById(`panel-${panel}`).classList.add('active');
+
+  // Update breadcrumb
+  const labels = { codes: 'Code Snippets', links: 'Hosted Links', settings: 'Settings' };
+  document.getElementById('breadcrumb-label').textContent = labels[panel] || panel;
+
+  // Panel-specific topbar adjustments
+  const isCode = panel === 'codes';
+  const isLink = panel === 'links';
+  document.getElementById('add-main-btn').textContent = isCode ? '+ New Snippet' : (isLink ? '+ Add Link' : '');
+  document.getElementById('add-main-btn').onclick = isCode ? openAddCodeModal : (isLink ? openAddLinkModal : null);
+  document.getElementById('add-main-btn').style.display = (isCode || isLink) ? '' : 'none';
+  document.getElementById('view-toggle-btns').style.display = isCode ? '' : 'none';
+  document.getElementById('sort-select').style.display = isCode ? '' : 'none';
+  document.getElementById('search-box').style.display = (isCode || isLink) ? '' : 'none';
+  document.getElementById('category-section').style.display = isCode ? '' : 'none';
+}
+
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('collapsed');
+}
+
+/* ══════════════════════════════════════════════════════════════
+   VIEW TOGGLE
+══════════════════════════════════════════════════════════════════ */
+function setView(view) {
+  currentView = view;
+  const grid = document.getElementById('code-grid');
+  if (view === 'list') {
+    grid.classList.add('list-view');
+    document.getElementById('view-list').classList.add('active');
+    document.getElementById('view-grid').classList.remove('active');
+  } else {
+    grid.classList.remove('list-view');
+    document.getElementById('view-grid').classList.add('active');
+    document.getElementById('view-list').classList.remove('active');
+  }
+  saveSettings();
+}
+
+/* ══════════════════════════════════════════════════════════════
+   SIDEBAR RENDERING
+══════════════════════════════════════════════════════════════════ */
+function renderSidebar() {
+  renderCategoryList();
+  updateCounts();
+}
+
+function renderCategoryList() {
+  const catList = document.getElementById('cat-list');
+  const catSelect = document.getElementById('code-category');
+
+  // Build category items HTML
+  let html = `
+    <div class="cat-item ${currentCatFilter === null ? 'active' : ''}" onclick="setCatFilter(null)">
+      <div class="cat-dot"></div>
+      <span class="cat-label">All Snippets</span>
+      <span class="cat-num">${state.codes.length}</span>
+    </div>
+    <div class="cat-item ${currentCatFilter === '__none__' ? 'active' : ''}" onclick="setCatFilter('__none__')">
+      <div class="cat-dot"></div>
+      <span class="cat-label">Uncategorised</span>
+      <span class="cat-num">${state.codes.filter(c => !c.category).length}</span>
+    </div>
+  `;
+
+  state.categories.forEach(cat => {
+    const count = state.codes.filter(c => c.category === cat.id).length;
+    html += `
+      <div class="cat-item ${currentCatFilter === cat.id ? 'active' : ''}"
+           onclick="setCatFilter('${cat.id}')"
+           ondblclick="openEditCategoryModal('${cat.id}')">
+        <div class="cat-dot"></div>
+        <span class="cat-label">${cat.icon || '●'} ${escHtml(cat.name)}</span>
+        <span class="cat-num">${count}</span>
+      </div>
+    `;
+  });
+
+  catList.innerHTML = html;
+
+  // Populate category select in modal
+  let selectHtml = '<option value="">— Uncategorised —</option>';
+  state.categories.forEach(cat => {
+    selectHtml += `<option value="${cat.id}">${cat.icon ? cat.icon + ' ' : ''}${escHtml(cat.name)}</option>`;
+  });
+  catSelect.innerHTML = selectHtml;
+}
+
+function setCatFilter(catId) {
+  currentCatFilter = catId;
+  renderCategoryList();
+  renderCodes();
+}
+
+function updateCounts() {
+  document.getElementById('count-codes').textContent = state.codes.length;
+  document.getElementById('count-links').textContent = state.links.length;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   STATS
+══════════════════════════════════════════════════════════════════ */
+function renderStats() {
+  document.getElementById('stat-total').textContent = state.codes.length;
+  document.getElementById('stat-cats').textContent = state.categories.length;
+  const langs = new Set(state.codes.map(c => c.lang).filter(Boolean));
+  document.getElementById('stat-langs').textContent = langs.size;
+  document.getElementById('stat-links').textContent = state.links.length;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   FILTER CHIPS
+══════════════════════════════════════════════════════════════════ */
+function setFilter(filter) {
+  currentFilter = filter;
+  document.querySelectorAll('.filter-chip').forEach(el => {
+    el.classList.toggle('active', el.dataset.filter === filter);
+  });
+  renderCodes();
+}
+
+function renderFilterBar() {
+  const bar = document.getElementById('filter-bar');
+  const langs = [...new Set(state.codes.map(c => c.lang).filter(Boolean))].sort();
+
+  let html = `<button class="filter-chip ${currentFilter === 'all' ? 'active' : ''}" onclick="setFilter('all')" data-filter="all">All</button>`;
+  langs.forEach(lang => {
+    html += `<button class="filter-chip ${currentFilter === lang ? 'active' : ''}" onclick="setFilter('${escHtml(lang)}')" data-filter="${escHtml(lang)}">${escHtml(lang)}</button>`;
+  });
+  bar.innerHTML = html;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   SEARCH
+══════════════════════════════════════════════════════════════════ */
+function handleSearch() {
+  searchQuery = document.getElementById('search-input').value.toLowerCase().trim();
+  if (currentPanel === 'codes') renderCodes();
+  if (currentPanel === 'links') renderLinks();
+}
+
+/* ══════════════════════════════════════════════════════════════
+   CODES RENDERING
+══════════════════════════════════════════════════════════════════ */
+function getFilteredCodes() {
+  let codes = [...state.codes];
+
+  // Category filter
+  if (currentCatFilter !== null) {
+    if (currentCatFilter === '__none__') {
+      codes = codes.filter(c => !c.category);
+    } else {
+      codes = codes.filter(c => c.category === currentCatFilter);
+    }
+  }
+
+  // Language / type filter
+  if (currentFilter !== 'all') {
+    codes = codes.filter(c => c.lang === currentFilter);
+  }
+
+  // Search filter
+  if (searchQuery) {
+    codes = codes.filter(c =>
+      (c.title || '').toLowerCase().includes(searchQuery) ||
+      (c.desc || '').toLowerCase().includes(searchQuery) ||
+      (c.lang || '').toLowerCase().includes(searchQuery) ||
+      (c.tags || '').toLowerCase().includes(searchQuery) ||
+      (c.body || '').toLowerCase().includes(searchQuery)
+    );
+  }
+
+  // Sort
+  const sort = document.getElementById('sort-select').value;
+  if (sort === 'newest') codes.sort((a,b) => b.createdAt - a.createdAt);
+  else if (sort === 'oldest') codes.sort((a,b) => a.createdAt - b.createdAt);
+  else if (sort === 'alpha') codes.sort((a,b) => (a.title||'').localeCompare(b.title||''));
+  else if (sort === 'alpha-rev') codes.sort((a,b) => (b.title||'').localeCompare(a.title||''));
+
+  return codes;
+}
+
+function renderCodes() {
+  const grid = document.getElementById('code-grid');
+  renderFilterBar();
+
+  const codes = getFilteredCodes();
+
+  if (codes.length === 0) {
+    grid.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">⟨/⟩</div>
+        <div class="empty-title">${searchQuery ? 'No results found' : 'No snippets here'}</div>
+        <div class="empty-sub">${searchQuery ? 'Try a different search term' : 'Click "+ New Snippet" to add code'}</div>
+      </div>
+    `;
+    return;
+  }
+
+  let html = '';
+  codes.forEach(code => {
+    const cat = state.categories.find(c => c.id === code.category);
+    const catLabel = cat ? `${cat.icon ? cat.icon + ' ' : ''}${escHtml(cat.name)}` : '';
+    const previewLines = (code.body || '').substring(0, 500).replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const dateStr = code.createdAt ? new Date(code.createdAt).toLocaleDateString('en-SG', { day:'2-digit', month:'short', year:'2-digit' }) : '';
+
+    html += `
+      <div class="code-card" data-id="${code.id}">
+        <div class="card-header">
+          <span class="card-lang-badge">${escHtml(code.lang || 'Code')}</span>
+          <span class="card-title-text" title="${escHtml(code.title || '')}">${escHtml(code.title || 'Untitled')}</span>
+          <div class="card-actions">
+            ${code.previewType !== 'raw' ? `<button class="card-action-btn preview-btn" onclick="openPreview('${code.id}')" title="Preview">▶</button>` : ''}
+            <button class="card-action-btn" onclick="copyCode('${code.id}')" title="Copy code">⧉</button>
+            <button class="card-action-btn" onclick="openEditCodeModal('${code.id}')" title="Edit">✎</button>
+            <button class="card-action-btn danger" onclick="deleteCode('${code.id}')" title="Delete">✕</button>
+          </div>
+        </div>
+        ${code.desc ? `<div class="card-desc" title="${escHtml(code.desc)}">${escHtml(code.desc)}</div>` : ''}
+        <div class="card-preview">
+          <code>${previewLines}</code>
+        </div>
+        <div class="card-footer">
+          ${catLabel ? `<span class="card-cat-tag">${catLabel}</span>` : ''}
+          ${code.tags ? code.tags.split(',').map(t => `<span class="card-cat-tag" style="background:var(--ink-soft);border-color:var(--line-dark);color:var(--fog-mid);">${escHtml(t.trim())}</span>`).join('') : ''}
+          <span class="card-date">${dateStr}</span>
+        </div>
+      </div>
+    `;
+  });
+
+  grid.innerHTML = html;
+  renderStats();
+}
+
+/* ══════════════════════════════════════════════════════════════
+   CODE CRUD
+══════════════════════════════════════════════════════════════════ */
+function openAddCodeModal() {
+  editingCodeId = null;
+  document.getElementById('modal-code-title').textContent = 'New Code Snippet';
+  clearCodeForm();
+  openModal('modal-code');
+}
+
+function openEditCodeModal(id) {
+  const code = state.codes.find(c => c.id === id);
+  if (!code) return;
+  editingCodeId = id;
+  document.getElementById('modal-code-title').textContent = 'Edit Snippet';
+  document.getElementById('code-title').value = code.title || '';
+  document.getElementById('code-lang').value = code.lang || '';
+  document.getElementById('code-desc').value = code.desc || '';
+  document.getElementById('code-tags').value = code.tags || '';
+  document.getElementById('code-body').value = code.body || '';
+  document.getElementById('code-preview-type').value = code.previewType || 'html';
+
+  // Set category (must render category list first)
+  renderCategoryList();
+  document.getElementById('code-category').value = code.category || '';
+
+  openModal('modal-code');
+}
+
+function clearCodeForm() {
+  ['code-title','code-lang','code-desc','code-tags','code-body'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+  document.getElementById('code-preview-type').value = 'html';
+  document.getElementById('code-category').value = '';
+  renderCategoryList();
+}
+
+function saveCode() {
+  const title = document.getElementById('code-title').value.trim();
+  const body = document.getElementById('code-body').value;
+
+  if (!title) { showToast('Please enter a title.', 'error'); return; }
+  if (!body.trim()) { showToast('Code body cannot be empty.', 'error'); return; }
+
+  const codeData = {
+    id: editingCodeId || generateId(),
+    title,
+    lang: document.getElementById('code-lang').value.trim(),
+    category: document.getElementById('code-category').value || '',
+    tags: document.getElementById('code-tags').value.trim(),
+    desc: document.getElementById('code-desc').value.trim(),
+    body,
+    previewType: document.getElementById('code-preview-type').value,
+    createdAt: editingCodeId ? (state.codes.find(c => c.id === editingCodeId)?.createdAt || Date.now()) : Date.now(),
+    updatedAt: Date.now(),
+  };
+
+  if (editingCodeId) {
+    const idx = state.codes.findIndex(c => c.id === editingCodeId);
+    if (idx >= 0) state.codes[idx] = codeData;
+    showToast('Snippet updated!', 'success');
+  } else {
+    state.codes.unshift(codeData);
+    showToast('Snippet saved!', 'success');
+  }
+
+  saveState();
+  renderSidebar();
+  renderCodes();
+  closeModal('modal-code');
+  editingCodeId = null;
+}
+
+function deleteCode(id) {
+  if (!confirm('Delete this snippet permanently?')) return;
+  state.codes = state.codes.filter(c => c.id !== id);
+  saveState();
+  renderSidebar();
+  renderCodes();
+  showToast('Snippet deleted.', 'info');
+}
+
+function copyCode(id) {
+  const code = state.codes.find(c => c.id === id);
+  if (!code) return;
+  navigator.clipboard.writeText(code.body || '').then(() => {
+    showToast('Code copied to clipboard!', 'success');
+  }).catch(() => {
+    showToast('Failed to copy — try manually.', 'error');
+  });
+}
+
+/* ══════════════════════════════════════════════════════════════
+   PREVIEW
+══════════════════════════════════════════════════════════════════ */
+function openPreview(id) {
+  const code = state.codes.find(c => c.id === id);
+  if (!code) return;
+  previewCodeData = code;
+
+  document.getElementById('preview-title').textContent = escHtml(code.title || 'Preview');
+  switchPreviewTab('preview');
+
+  const iframe = document.getElementById('preview-iframe');
+  const doc = iframe.contentDocument || iframe.contentWindow.document;
+  doc.open();
+  doc.write(code.body || '<!-- no content -->');
+  doc.close();
+
+  openModal('modal-preview');
+}
+
+function switchPreviewTab(tab) {
+  const isPreview = tab === 'preview';
+  document.getElementById('preview-iframe-wrap').style.display = isPreview ? '' : 'none';
+  document.getElementById('preview-source-view').style.display = isPreview ? 'none' : '';
+
+  document.querySelectorAll('.preview-tab').forEach((el, i) => {
+    el.classList.toggle('active', (i === 0 && isPreview) || (i === 1 && !isPreview));
+  });
+
+  if (!isPreview && previewCodeData) {
+    document.getElementById('preview-source-code').textContent = previewCodeData.body || '';
+  }
+}
+
+function copyPreviewCode() {
+  if (!previewCodeData) return;
+  navigator.clipboard.writeText(previewCodeData.body || '').then(() => showToast('Copied!', 'success'));
+}
+
+function refreshPreview() {
+  if (!previewCodeData) return;
+  const iframe = document.getElementById('preview-iframe');
+  const doc = iframe.contentDocument || iframe.contentWindow.document;
+  doc.open();
+  doc.write(previewCodeData.body || '');
+  doc.close();
+  showToast('Preview refreshed.', 'info');
+}
+
+function openInNewTab() {
+  if (!previewCodeData) return;
+  const blob = new Blob([previewCodeData.body || ''], { type: 'text/html' });
+  const url = URL.createObjectURL(blob);
+  window.open(url, '_blank');
+}
+
+/* ══════════════════════════════════════════════════════════════
+   CATEGORIES
+══════════════════════════════════════════════════════════════════ */
+function openAddCategoryModal() {
+  editingCatId = null;
+  document.getElementById('modal-cat-title').textContent = 'New Category';
+  document.getElementById('cat-name').value = '';
+  document.getElementById('cat-icon').value = '';
+  openModal('modal-category');
+}
+
+function openEditCategoryModal(id) {
+  const cat = state.categories.find(c => c.id === id);
+  if (!cat) return;
+  editingCatId = id;
+  document.getElementById('modal-cat-title').textContent = 'Edit Category';
+  document.getElementById('cat-name').value = cat.name || '';
+  document.getElementById('cat-icon').value = cat.icon || '';
+  openModal('modal-category');
+}
+
+function saveCategory() {
+  const name = document.getElementById('cat-name').value.trim();
+  if (!name) { showToast('Please enter a category name.', 'error'); return; }
+
+  const catData = {
+    id: editingCatId || generateId(),
+    name,
+    icon: document.getElementById('cat-icon').value.trim(),
+    createdAt: editingCatId ? (state.categories.find(c => c.id === editingCatId)?.createdAt || Date.now()) : Date.now(),
+  };
+
+  if (editingCatId) {
+    const idx = state.categories.findIndex(c => c.id === editingCatId);
+    if (idx >= 0) state.categories[idx] = catData;
+    showToast('Category updated!', 'success');
+  } else {
+    state.categories.push(catData);
+    showToast('Category created!', 'success');
+  }
+
+  saveState();
+  renderSidebar();
+  renderCodes();
+  closeModal('modal-category');
+  editingCatId = null;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   LINKS RENDERING & CRUD
+══════════════════════════════════════════════════════════════════ */
+function renderLinks() {
+  const container = document.getElementById('links-container');
+  const linkGroupDL = document.getElementById('link-group-datalist');
+
+  // Get unique groups
+  const groups = [...new Set(state.links.map(l => l.group || 'General'))].sort();
+
+  // Build datalist for groups
+  linkGroupDL.innerHTML = groups.map(g => `<option value="${escHtml(g)}">`).join('');
+
+  let filtered = state.links;
+  if (searchQuery) {
+    filtered = state.links.filter(l =>
+      (l.title || '').toLowerCase().includes(searchQuery) ||
+      (l.desc || '').toLowerCase().includes(searchQuery) ||
+      (l.url || '').toLowerCase().includes(searchQuery) ||
+      (l.group || '').toLowerCase().includes(searchQuery)
+    );
+  }
+
+  if (filtered.length === 0) {
+    container.innerHTML = `
+      <div class="empty-state" style="margin-top:40px;">
+        <div class="empty-icon">⬡</div>
+        <div class="empty-title">${searchQuery ? 'No results found' : 'No links yet'}</div>
+        <div class="empty-sub">Click "+ Add Link" to add your first hosted link</div>
+      </div>
+    `;
+    return;
+  }
+
+  let html = '';
+
+  groups.forEach(group => {
+    const groupLinks = filtered.filter(l => (l.group || 'General') === group);
+    if (groupLinks.length === 0) return;
+
+    html += `
+      <div class="links-section-header">
+        <div class="links-section-title">${escHtml(group)}</div>
+        <div class="links-group-add">
+          <span class="hint-text">${groupLinks.length} link${groupLinks.length !== 1 ? 's' : ''}</span>
+          <button class="add-link-inline" onclick="openAddLinkWithGroup('${escHtml(group)}')" title="Add link to ${escHtml(group)}">+</button>
+        </div>
+      </div>
+      <div class="links-grid">
+    `;
+
+    groupLinks.forEach(link => {
+      html += `
+        <div class="link-btn" onclick="openLink('${link.id}')" role="button" tabindex="0" onkeydown="if(event.key==='Enter')openLink('${link.id}')">
+          <div class="link-btn-icon">${escHtml(link.icon || '🔗')}</div>
+          <div class="link-btn-title">${escHtml(link.title || 'Untitled')}</div>
+          ${link.desc ? `<div class="link-btn-desc">${escHtml(link.desc)}</div>` : ''}
+          <div class="link-btn-url">${escHtml(link.url || '')}</div>
+          <div class="link-edit-overlay">
+            <button onclick="stopProp(event);openEditLinkModal('${link.id}')" title="Edit">✎</button>
+            <button class="del" onclick="stopProp(event);deleteLink('${link.id}')" title="Delete">✕</button>
+          </div>
+        </div>
+      `;
+    });
+
+    html += `</div>`;
+  });
+
+  container.innerHTML = html;
+}
+
+function openLink(id) {
+  const link = state.links.find(l => l.id === id);
+  if (!link || !link.url) return;
+  window.open(link.url, '_blank');
+}
+
+function openAddLinkModal() {
+  editingLinkId = null;
+  document.getElementById('modal-link-title').textContent = 'Add Link';
+  ['link-title','link-url','link-icon','link-group','link-desc'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+  document.getElementById('link-icon').value = '🔗';
+  openModal('modal-link');
+}
+
+function openAddLinkWithGroup(group) {
+  openAddLinkModal();
+  document.getElementById('link-group').value = group;
+}
+
+function openEditLinkModal(id) {
+  const link = state.links.find(l => l.id === id);
+  if (!link) return;
+  editingLinkId = id;
+  document.getElementById('modal-link-title').textContent = 'Edit Link';
+  document.getElementById('link-title').value = link.title || '';
+  document.getElementById('link-url').value = link.url || '';
+  document.getElementById('link-icon').value = link.icon || '🔗';
+  document.getElementById('link-group').value = link.group || '';
+  document.getElementById('link-desc').value = link.desc || '';
+  openModal('modal-link');
+}
+
+function saveLink() {
+  const title = document.getElementById('link-title').value.trim();
+  const url = document.getElementById('link-url').value.trim();
+
+  if (!title) { showToast('Please enter a title.', 'error'); return; }
+  if (!url) { showToast('Please enter a URL.', 'error'); return; }
+
+  const linkData = {
+    id: editingLinkId || generateId(),
+    title,
+    url,
+    icon: document.getElementById('link-icon').value.trim() || '🔗',
+    group: document.getElementById('link-group').value.trim() || 'General',
+    desc: document.getElementById('link-desc').value.trim(),
+    createdAt: editingLinkId ? (state.links.find(l => l.id === editingLinkId)?.createdAt || Date.now()) : Date.now(),
+  };
+
+  if (editingLinkId) {
+    const idx = state.links.findIndex(l => l.id === editingLinkId);
+    if (idx >= 0) state.links[idx] = linkData;
+    showToast('Link updated!', 'success');
+  } else {
+    state.links.push(linkData);
+    showToast('Link added!', 'success');
+  }
+
+  saveState();
+  updateCounts();
+  renderLinks();
+  renderStats();
+  closeModal('modal-link');
+  editingLinkId = null;
+}
+
+function deleteLink(id) {
+  if (!confirm('Remove this link?')) return;
+  state.links = state.links.filter(l => l.id !== id);
+  saveState();
+  updateCounts();
+  renderLinks();
+  renderStats();
+  showToast('Link removed.', 'info');
+}
+
+function stopProp(e) {
+  e.stopPropagation();
+}
+
+/* ══════════════════════════════════════════════════════════════
+   SETTINGS PANEL
+══════════════════════════════════════════════════════════════════ */
+function populateSettingsUI() {
+  const s = state.settings;
+  document.getElementById('accent-picker').value = s.accent;
+  document.getElementById('toggle-grain').checked = s.grain;
+  document.getElementById('toggle-compact').checked = s.compact;
+  document.getElementById('setting-default-view').value = s.defaultView;
+  document.getElementById('setting-card-width').value = s.cardWidth;
+  document.getElementById('toggle-stats').checked = s.showStats;
+  document.getElementById('toggle-filters').checked = s.showFilters;
+  document.getElementById('setting-vault-name').value = s.vaultName;
+  document.getElementById('setting-vault-subtitle').value = s.vaultSubtitle;
+
+  // Update swatch active states
+  updateSwatchActive(s.accent);
+}
+
+function applyAccent(hex, save = true) {
+  // Convert hex to RGB for rgba usage
+  const r = parseInt(hex.slice(1,3), 16);
+  const g = parseInt(hex.slice(3,5), 16);
+  const b = parseInt(hex.slice(5,7), 16);
+
+  document.documentElement.style.setProperty('--accent', hex);
+  document.documentElement.style.setProperty('--accent-dim', `rgb(${Math.max(0,r-60)},${Math.max(0,g-60)},${Math.max(0,b-60)})`);
+  document.documentElement.style.setProperty('--accent-glow', `rgba(${r},${g},${b},0.1)`);
+  document.documentElement.style.setProperty('--accent-line', `rgba(${r},${g},${b},0.30)`);
+
+  if (save) {
+    state.settings.accent = hex;
+    document.getElementById('accent-picker').value = hex;
+    updateSwatchActive(hex);
+    saveSettings();
+  }
+}
+
+function updateSwatchActive(hex) {
+  document.querySelectorAll('.swatch').forEach(sw => {
+    sw.classList.toggle('active', sw.style.background === hex || sw.style.background.replace(/\s/g,'') === hex);
+  });
+}
+
+function toggleGrain(checked) {
+  document.body.style.setProperty('--grain-opacity', checked ? '' : '0');
+  // The grain uses opacity in the body::before pseudo element via the SVG filter
+  // We control it via a class
+  document.body.classList.toggle('no-grain', !checked);
+  state.settings.grain = checked;
+  saveSettings();
+}
+
+function toggleCompact(checked) {
+  state.settings.compact = checked;
+  saveSettings();
+}
+
+function applyCardWidth(val, save = true) {
+  document.getElementById('code-grid').style.gridTemplateColumns = `repeat(auto-fill, minmax(${val}px, 1fr))`;
+  if (save) {
+    state.settings.cardWidth = val;
+    saveSettings();
+  }
+}
+
+function toggleStats(checked) {
+  document.getElementById('stats-row').style.display = checked ? '' : 'none';
+  state.settings.showStats = checked;
+  saveSettings();
+}
+
+function toggleFilters(checked) {
+  document.getElementById('filter-bar').style.display = checked ? '' : 'none';
+  state.settings.showFilters = checked;
+  saveSettings();
+}
+
+function applyVaultName(val) {
+  state.settings.vaultName = val;
+  document.querySelector('.brand-name').textContent = val || 'VAULT';
+  saveSettings();
+}
+
+function applyVaultSubtitle(val) {
+  state.settings.vaultSubtitle = val;
+  saveSettings();
+}
+
+function saveSettings() {
+  const s = state.settings;
+  s.defaultView = document.getElementById('setting-default-view').value;
+  saveState();
+}
+
+/* ══════════════════════════════════════════════════════════════
+   DANGER ZONE
+══════════════════════════════════════════════════════════════════ */
+function clearAllSnippets() {
+  if (!confirm('Delete ALL snippets permanently? This cannot be undone.')) return;
+  state.codes = [];
+  saveState();
+  renderSidebar();
+  renderCodes();
+  renderStats();
+  showToast('All snippets cleared.', 'info');
+}
+
+function clearAllLinks() {
+  if (!confirm('Remove ALL links permanently? This cannot be undone.')) return;
+  state.links = [];
+  saveState();
+  updateCounts();
+  renderLinks();
+  renderStats();
+  showToast('All links cleared.', 'info');
+}
+
+/* ══════════════════════════════════════════════════════════════
+   EXPORT / IMPORT
+══════════════════════════════════════════════════════════════════ */
+function exportData() {
+  const payload = JSON.stringify(state, null, 2);
+  const blob = new Blob([payload], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `vault-backup-${new Date().toISOString().slice(0,10)}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  showToast('Data exported successfully!', 'success');
+}
+
+function importData(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const imported = JSON.parse(e.target.result);
+      if (imported.codes) state.codes = [...imported.codes, ...state.codes];
+      if (imported.categories) {
+        imported.categories.forEach(ic => {
+          if (!state.categories.find(c => c.id === ic.id)) state.categories.push(ic);
+        });
+      }
+      if (imported.links) {
+        imported.links.forEach(il => {
+          if (!state.links.find(l => l.id === il.id)) state.links.push(il);
+        });
+      }
+      saveState();
+      renderSidebar();
+      renderCodes();
+      renderLinks();
+      renderStats();
+      showToast(`Imported successfully!`, 'success');
+    } catch(err) {
+      showToast('Invalid JSON file.', 'error');
+    }
+    event.target.value = '';
+  };
+  reader.readAsText(file);
+}
+
+/* ══════════════════════════════════════════════════════════════
+   MODAL UTILS
+══════════════════════════════════════════════════════════════════ */
+function openModal(id) {
+  document.getElementById(id).classList.add('open');
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+// Close on overlay click
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+  overlay.addEventListener('click', (e) => {
+    if (e.target === overlay) closeModal(overlay.id);
+  });
+});
+
+// Close on Escape
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    document.querySelectorAll('.modal-overlay.open').forEach(m => closeModal(m.id));
+  }
+});
+
+/* ══════════════════════════════════════════════════════════════
+   TOAST NOTIFICATIONS
+══════════════════════════════════════════════════════════════════ */
+function showToast(message, type = 'info') {
+  const container = document.getElementById('toast-container');
+  const icons = { success: '✓', error: '✕', info: 'i' };
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  toast.innerHTML = `<span class="toast-icon">${icons[type] || 'i'}</span><span>${message}</span>`;
+  container.appendChild(toast);
+  setTimeout(() => {
+    toast.classList.add('removing');
+    setTimeout(() => toast.remove(), 300);
+  }, 3000);
+}
+
+/* ══════════════════════════════════════════════════════════════
+   UTILITIES
+══════════════════════════════════════════════════════════════════ */
+function generateId() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+}
+
+function escHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+/* ══════════════════════════════════════════════════════════════
+   GRAIN TOGGLE (via CSS class)
+══════════════════════════════════════════════════════════════════ */
+const grainStyle = document.createElement('style');
+grainStyle.textContent = `body.no-grain::before { opacity: 0 !important; }`;
+document.head.appendChild(grainStyle);
+
+/* ══════════════════════════════════════════════════════════════
+   KEYBOARD SHORTCUTS
+══════════════════════════════════════════════════════════════════ */
+document.addEventListener('keydown', (e) => {
+  const isModal = document.querySelector('.modal-overlay.open');
+  if (isModal) return;
+
+  // Ctrl/Cmd + N  → New snippet
+  if ((e.ctrlKey || e.metaKey) && e.key === 'n' && currentPanel === 'codes') {
+    e.preventDefault();
+    openAddCodeModal();
+  }
+
+  // Ctrl/Cmd + K  → Focus search
+  if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+    e.preventDefault();
+    document.getElementById('search-input').focus();
+  }
+
+  // Number keys 1-3 to switch panels
+  if (!e.ctrlKey && !e.metaKey && !e.altKey && document.activeElement.tagName === 'BODY') {
+    if (e.key === '1') switchPanel('codes');
+    if (e.key === '2') switchPanel('links');
+    if (e.key === '3') switchPanel('settings');
+  }
+});
+
+</script>
+</body>
+</html>
